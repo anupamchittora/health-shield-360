@@ -1,0 +1,19 @@
+file_name,row_count,column_count,duplicate_rows,fully_null_columns,memory_mb
+allergies.csv,794,15,0,STOP,0.515
+careplans.csv,3931,9,0,,1.938
+claims.csv,117889,31,0,REFERRINGPROVIDERID,128.359
+claims_transactions.csv,711238,33,0,"MODIFIER1, MODIFIER2, ADJUSTMENTS, LINENOTE",805.849
+conditions.csv,38094,6,0,,13.325
+devices.csv,89,7,0,,0.042
+encounters.csv,61459,15,0,,45.998
+imaging_studies.csv,151637,13,0,,125.124
+immunizations.csv,17009,6,0,,5.599
+medications.csv,56430,13,0,,31.583
+observations.csv,531144,9,249,,302.787
+organizations.csv,1127,11,0,,0.509
+patients.csv,1163,25,0,,1.287
+payer_transitions.csv,53101,8,0,,26.805
+payers.csv,10,21,0,,0.005
+procedures.csv,83823,9,0,,37.166
+providers.csv,5056,12,0,,2.945
+supplies.csv,1573,6,0,,0.509

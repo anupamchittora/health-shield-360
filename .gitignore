@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Environment and secrets
+.env
+*.pem
+*.key
+
+# Raw and generated data
+data/raw/*.csv
+data/raw/*.zip
+data/interim/*.csv
+data/processed/*.csv
+data/powerbi/*.csv
+!data/**/.gitkeep
+!data/raw/README.md
+
+# Generated reports
+reports/figures/*
+!reports/figures/.gitkeep
+reports/*.html
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
