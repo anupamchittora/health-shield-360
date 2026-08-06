@@ -6,14 +6,18 @@ import pandas as pd
 from src.io_utils import require_columns
 
 
+<<<<<<< HEAD
 INCOME_DESCRIPTION_PATTERN = r"total combined income"
 
 
+=======
+>>>>>>> c36a5c6f4f8fb74e5f99947ecaa28dbac928f8b0
 def _to_naive_datetime(series: pd.Series) -> pd.Series:
     """Parse mixed date/time text as UTC and return timezone-naive timestamps."""
     return pd.to_datetime(series, errors="coerce", utc=True).dt.tz_convert(None)
 
 
+<<<<<<< HEAD
 def _first_existing_column(frame: pd.DataFrame, candidates: list[str], table_name: str) -> str:
     """Return the first available schema alias or raise a readable error."""
     for column in candidates:
@@ -73,11 +77,23 @@ def build_patient_features(
 
     selected = required + (["INCOME"] if "INCOME" in patients.columns else [])
     result = patients[selected].copy()
+=======
+def build_patient_features(patients: pd.DataFrame, reference_date: pd.Timestamp) -> pd.DataFrame:
+    """Create the one-row-per-patient demographic base."""
+    required = ["Id", "BIRTHDATE", "DEATHDATE", "GENDER", "INCOME", "CITY", "STATE"]
+    require_columns(patients, required, "patients")
+
+    result = patients[required].copy()
+>>>>>>> c36a5c6f4f8fb74e5f99947ecaa28dbac928f8b0
     result["BIRTHDATE"] = _to_naive_datetime(result["BIRTHDATE"])
     result["DEATHDATE"] = _to_naive_datetime(result["DEATHDATE"])
 
     # [GENAI-SUGGESTED] Initial age calculation was drafted with AI assistance.
+<<<<<<< HEAD
     # [HUMAN-REVIEWED] It uses completed years, handles birthdays and preserves deceased records.
+=======
+    # [HUMAN-REVIEWED] It uses completed years, handles future birthdays and preserves deceased records.
+>>>>>>> c36a5c6f4f8fb74e5f99947ecaa28dbac928f8b0
     effective_date = result["DEATHDATE"].fillna(reference_date)
     result["age"] = (
         effective_date.dt.year
@@ -95,10 +111,15 @@ def build_patient_features(
         columns={
             "Id": "patient_id",
             "GENDER": "gender",
+<<<<<<< HEAD
+=======
+            "INCOME": "income",
+>>>>>>> c36a5c6f4f8fb74e5f99947ecaa28dbac928f8b0
             "CITY": "city",
             "STATE": "state",
         }
     )
+<<<<<<< HEAD
 
     if "INCOME" in result.columns:
         result["income"] = pd.to_numeric(result.pop("INCOME"), errors="coerce")
@@ -147,6 +168,9 @@ def build_patient_features(
             "state",
         ]
     ]
+=======
+    return result[["patient_id", "age", "is_alive", "gender", "income", "city", "state"]]
+>>>>>>> c36a5c6f4f8fb74e5f99947ecaa28dbac928f8b0
 
 
 def build_current_payer_features(
@@ -154,6 +178,7 @@ def build_current_payer_features(
     payers: pd.DataFrame,
     reference_date: pd.Timestamp,
 ) -> pd.DataFrame:
+<<<<<<< HEAD
     """Select each patient's policy state at the reference date and summarise history.
 
     Supports both Synthea schemas:
@@ -212,6 +237,33 @@ def build_current_payer_features(
         columns={"Id": "current_payer_id", "NAME": "current_payer_name"}
     )
     selected = selected.rename(
+=======
+    """Select each patient's latest known policy period and summarise payer history."""
+    require_columns(
+        payer_transitions,
+        ["PATIENT", "START_DATE", "END_DATE", "PAYER", "PLAN_OWNERSHIP"],
+        "payer_transitions",
+    )
+    require_columns(payers, ["Id", "NAME"], "payers")
+
+    transitions = payer_transitions.copy()
+    transitions["START_DATE"] = _to_naive_datetime(transitions["START_DATE"])
+    transitions["END_DATE"] = _to_naive_datetime(transitions["END_DATE"])
+
+    # Synthea patients can have different final activity dates. Selecting only policies
+    # active on one global maximum date incorrectly classifies most patients as uninsured.
+    # The latest known transition is therefore used as the patient's current analytical state.
+    latest = (
+        transitions.sort_values(["PATIENT", "START_DATE", "END_DATE"])
+        .drop_duplicates(subset=["PATIENT"], keep="last")
+        .copy()
+    )
+
+    payer_lookup = payers[["Id", "NAME"]].rename(
+        columns={"Id": "current_payer_id", "NAME": "current_payer_name"}
+    )
+    latest = latest.rename(
+>>>>>>> c36a5c6f4f8fb74e5f99947ecaa28dbac928f8b0
         columns={
             "PATIENT": "patient_id",
             "PAYER": "current_payer_id",
@@ -220,8 +272,12 @@ def build_current_payer_features(
             "END_DATE": "policy_end_date",
         }
     )
+<<<<<<< HEAD
     selected = selected.merge(payer_lookup, on="current_payer_id", how="left", validate="many_to_one")
     selected["policy_active"] = selected["patient_id"].astype(str).isin(active_patient_ids)
+=======
+    latest = latest.merge(payer_lookup, on="current_payer_id", how="left", validate="many_to_one")
+>>>>>>> c36a5c6f4f8fb74e5f99947ecaa28dbac928f8b0
 
     no_insurance_ids = set(
         payers.loc[payers["NAME"].fillna("").str.upper().eq("NO_INSURANCE"), "Id"].astype(str)
@@ -239,7 +295,11 @@ def build_current_payer_features(
         .rename(columns={"PATIENT": "patient_id"})
     )
 
+<<<<<<< HEAD
     result = selected[
+=======
+    result = latest[
+>>>>>>> c36a5c6f4f8fb74e5f99947ecaa28dbac928f8b0
         [
             "patient_id",
             "current_payer_id",
@@ -247,11 +307,15 @@ def build_current_payer_features(
             "plan_ownership",
             "policy_start_date",
             "policy_end_date",
+<<<<<<< HEAD
             "policy_active",
+=======
+>>>>>>> c36a5c6f4f8fb74e5f99947ecaa28dbac928f8b0
         ]
     ].merge(history, on="patient_id", how="outer", validate="one_to_one")
 
     payer_text = result["current_payer_name"].fillna("").str.upper()
+<<<<<<< HEAD
     result["currently_uninsured"] = (
         ~result["policy_active"].fillna(False)
         | result["current_payer_id"].isna()
@@ -264,6 +328,13 @@ def build_current_payer_features(
         result["policy_active"].fillna(False)
         & result["days_to_policy_end"].between(0, 90, inclusive="both")
     )
+=======
+    result["currently_uninsured"] = result["current_payer_id"].isna() | payer_text.eq("NO_INSURANCE")
+    result["days_to_policy_end"] = (
+        _to_naive_datetime(result["policy_end_date"]) - reference_date
+    ).dt.days
+    result["renewal_due_90_days"] = result["days_to_policy_end"].between(0, 90, inclusive="both")
+>>>>>>> c36a5c6f4f8fb74e5f99947ecaa28dbac928f8b0
     return result
 
 
@@ -287,7 +358,11 @@ def build_encounter_features(encounters: pd.DataFrame) -> pd.DataFrame:
     frame["is_wellness"] = encounter_class.eq("wellness")
 
     # [GENAI-SUGGESTED] Copilot proposed named aggregation for readability.
+<<<<<<< HEAD
     # [HUMAN-VALIDATED] Confirmed output is one row per patient and reconciles source totals.
+=======
+    # [HUMAN-VALIDATED] Confirmed output is exactly one row per patient and reconciles source totals.
+>>>>>>> c36a5c6f4f8fb74e5f99947ecaa28dbac928f8b0
     result = frame.groupby("PATIENT", as_index=False).agg(
         total_encounters=("Id", "nunique"),
         first_encounter_date=("START", "min"),
@@ -303,7 +378,11 @@ def build_encounter_features(encounters: pd.DataFrame) -> pd.DataFrame:
     result["coverage_ratio"] = np.where(
         result["total_claim_cost"] > 0,
         result["payer_coverage"] / result["total_claim_cost"],
+<<<<<<< HEAD
         np.nan,
+=======
+        0.0,
+>>>>>>> c36a5c6f4f8fb74e5f99947ecaa28dbac928f8b0
     )
     return result
 
@@ -341,7 +420,11 @@ def _description_flag(conditions: pd.DataFrame, pattern: str, output_name: str) 
 
 
 def build_condition_features(conditions: pd.DataFrame) -> pd.DataFrame:
+<<<<<<< HEAD
     """Create transparent condition flags from condition-description text."""
+=======
+    """Create transparent condition flags from description text."""
+>>>>>>> c36a5c6f4f8fb74e5f99947ecaa28dbac928f8b0
     require_columns(conditions, ["PATIENT", "DESCRIPTION"], "conditions")
     patterns = {
         "diabetes_flag": r"diabet|prediabet",
@@ -364,18 +447,30 @@ def build_condition_features(conditions: pd.DataFrame) -> pd.DataFrame:
 
 
 def build_latest_observation_features(observations: pd.DataFrame) -> pd.DataFrame:
+<<<<<<< HEAD
     """Extract latest numeric BMI, blood-pressure and kidney-function readings."""
+=======
+    """Extract the latest numeric BMI and blood-pressure readings per patient."""
+>>>>>>> c36a5c6f4f8fb74e5f99947ecaa28dbac928f8b0
     require_columns(observations, ["DATE", "PATIENT", "DESCRIPTION", "VALUE"], "observations")
     frame = observations[["DATE", "PATIENT", "DESCRIPTION", "VALUE"]].copy()
     frame["DATE"] = _to_naive_datetime(frame["DATE"])
     frame["numeric_value"] = pd.to_numeric(frame["VALUE"], errors="coerce")
 
+<<<<<<< HEAD
     # Exact/targeted patterns avoid selecting BMI percentile observations as adult BMI values.
     metric_patterns = {
         "latest_bmi": r"^Body Mass Index$|Body mass index \(BMI\) \[Ratio\]",
         "latest_systolic_bp": r"^Systolic Blood Pressure$",
         "latest_diastolic_bp": r"^Diastolic Blood Pressure$",
         "latest_gfr": r"Glomerular filtration rate|Estimated Glomerular Filtration Rate",
+=======
+    metric_patterns = {
+        "latest_bmi": r"Body mass index \(BMI\) \[Ratio\]|^BMI$",
+        "latest_systolic_bp": r"Systolic Blood Pressure",
+        "latest_diastolic_bp": r"Diastolic Blood Pressure",
+        "latest_gfr": r"Glomerular filtration rate|GFR",
+>>>>>>> c36a5c6f4f8fb74e5f99947ecaa28dbac928f8b0
     }
 
     frames: list[pd.DataFrame] = []
@@ -397,12 +492,17 @@ def build_latest_observation_features(observations: pd.DataFrame) -> pd.DataFram
     return result
 
 
+<<<<<<< HEAD
 def build_treatment_features(
     medications: pd.DataFrame,
     careplans: pd.DataFrame,
     reference_date: pd.Timestamp,
 ) -> pd.DataFrame:
     """Count total and active medications/care plans at the reference date."""
+=======
+def build_treatment_features(medications: pd.DataFrame, careplans: pd.DataFrame, reference_date: pd.Timestamp) -> pd.DataFrame:
+    """Count active medications and care plans at the reference date."""
+>>>>>>> c36a5c6f4f8fb74e5f99947ecaa28dbac928f8b0
     require_columns(medications, ["PATIENT", "START", "STOP", "DESCRIPTION"], "medications")
     require_columns(careplans, ["PATIENT", "START", "STOP", "DESCRIPTION"], "careplans")
 
@@ -416,20 +516,31 @@ def build_treatment_features(
         )
         return (
             temp.groupby("PATIENT", as_index=False)
+<<<<<<< HEAD
             .agg(
                 **{
                     f"{prefix}_records": ("DESCRIPTION", "size"),
                     f"active_{prefix}": ("is_active", "sum"),
                 }
             )
+=======
+            .agg(**{
+                f"{prefix}_records": ("DESCRIPTION", "size"),
+                f"active_{prefix}": ("is_active", "sum"),
+            })
+>>>>>>> c36a5c6f4f8fb74e5f99947ecaa28dbac928f8b0
             .rename(columns={"PATIENT": "patient_id"})
         )
 
     medication_features = active_counts(medications, "medications")
     careplan_features = active_counts(careplans, "careplans")
+<<<<<<< HEAD
     return medication_features.merge(
         careplan_features,
         on="patient_id",
         how="outer",
         validate="one_to_one",
     )
+=======
+    return medication_features.merge(careplan_features, on="patient_id", how="outer", validate="one_to_one")
+>>>>>>> c36a5c6f4f8fb74e5f99947ecaa28dbac928f8b0
